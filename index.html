@@ -972,12 +972,12 @@ footer .made b{color:var(--mute)}
           if (allOn && baseDrawn) return;   /* 전체 보기에서는 숙소 핀을 한 번만 */
           baseDrawn = true;
           L.marker(ll, { icon:pinIcon(0, color, true), title:p.name+" (숙소)", zIndexOffset:-60 })
-            .addTo(gPins).bindPopup(popHTML(p, dn, 0));
+            .addTo(gPins).bindPopup(popHTML(p, dn, 0), { maxWidth:230, autoPanPadding:[14,14] });
         } else {
           num++;
           var n = num;
           L.marker(ll, { icon:pinIcon(n, color, false), title:dn+"일차 · "+p.name })
-            .addTo(gPins).bindPopup(popHTML(p, dn, n));
+            .addTo(gPins).bindPopup(popHTML(p, dn, n), { maxWidth:230, autoPanPadding:[14,14] });
           (p.sub || []).forEach(function(s){
             L.circleMarker([s.lat, s.lng], { radius:4.5, color:"#fff", weight:1.6, fillColor:color, fillOpacity:1 })
               .addTo(gSub)
