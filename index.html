@@ -960,6 +960,7 @@ footer .made b{color:var(--mute)}
 
   function renderMap(){
     if (!mapReady || !lmap) return;
+    gPins.eachLayer(function(l){ if (l.getTooltip && l.getTooltip()) l.unbindTooltip(); });  /* 상주 라벨이 남지 않게 */
     gRoute.clearLayers(); gPins.clearLayers(); gSub.clearLayers();
     var days = allOn ? [1,2,3,4,5] : [curDay+1];
     var bounds = [];
