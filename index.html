@@ -972,9 +972,9 @@ footer .made b{color:var(--mute)}
         var ll = [p.lat, p.lng];
         line.push(ll); bounds.push(ll);
         if (p.base){
-          if (allOn && baseDrawn) return;   /* 전체 보기에서는 숙소 핀을 한 번만 */
+          if (baseDrawn) return;   /* 숙소 핀은 한 번만 (같은 자리에 두 번 찍지 않음) */
           baseDrawn = true;
-          L.marker(ll, { icon:pinIcon(0, color, true), title:p.name+" (숙소)", zIndexOffset:-60 })
+          L.marker(ll, { icon:pinIcon(0, "#c08a2e", true), title:p.name+" (숙소)", zIndexOffset:-60 })
             .addTo(gPins).bindPopup(popHTML(p, dn, 0), { maxWidth:230, autoPanPadding:[14,14] });
         } else {
           num++;
