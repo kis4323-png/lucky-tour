@@ -216,6 +216,7 @@ section.block{padding:26px 0 6px;scroll-margin-top:74px}
   font:700 13px/1 "Noto Sans KR",sans-serif;border:2.5px solid #fff;box-shadow:0 2px 7px rgba(15,36,54,.4);
   transition:transform .15s}
 .mp:hover .mp-in{transform:scale(1.12)}
+.mp-in.mp-base{width:20px;height:20px;border-width:2px;box-shadow:0 1px 5px rgba(15,36,54,.45)}
 .leaflet-container{font-family:"Noto Sans KR",system-ui,sans-serif;background:#eceee6}
 .leaflet-container a{color:var(--sea)}
 .leaflet-popup-content{margin:10px 13px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
@@ -937,12 +938,14 @@ footer .made b{color:var(--mute)}
 
   function pinIcon(num, color, isBase){
     var inner = isBase
-      ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V9.5L12 4l9 5.5V20"/><path d="M9.5 20v-5.5h5V20"/></svg>'
+      ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V9.5L12 4l9 5.5V20"/><path d="M9.5 20v-5.5h5V20"/></svg>'
       : String(num);
     return L.divIcon({
       className:"mp" + (isBase ? " mpb" : ""),
-      iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-14],
-      html:'<span class="mp-in" style="background:'+color+'">'+inner+'</span>'
+      iconSize: isBase ? [20,20] : [26,26],
+      iconAnchor: isBase ? [10,10] : [13,13],
+      popupAnchor:[0, isBase ? -11 : -14],
+      html:'<span class="mp-in'+(isBase?' mp-base':'')+'" style="background:'+color+'">'+inner+'</span>'
     });
   }
 
