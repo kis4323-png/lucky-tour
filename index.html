@@ -224,6 +224,7 @@ section.block{padding:26px 0 6px;scroll-margin-top:74px}
 .leaflet-popup-content span{display:block}
 .leaflet-popup-content a{display:inline-block;margin-top:6px;font-weight:700;font-size:12px;color:var(--sea)}
 .leaflet-popup-content-wrapper{border-radius:12px;box-shadow:0 6px 20px rgba(15,36,54,.2)}
+.leaflet-tooltip.tip-stay{font-size:10.5px;font-weight:900;color:#7a5310;background:#fff6e2;border-color:#e8cf9d;padding:1px 6px;box-shadow:none}
 .leaflet-tooltip{font-size:11.5px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px rgba(15,36,54,.12);padding:3px 8px}
 .leaflet-control-attribution{font-size:9.5px!important;background:rgba(255,255,255,.82)!important}
 .leaflet-control-zoom a{color:var(--ink)}
@@ -975,7 +976,9 @@ footer .made b{color:var(--mute)}
           if (baseDrawn) return;   /* 숙소 핀은 한 번만 (같은 자리에 두 번 찍지 않음) */
           baseDrawn = true;
           L.marker(ll, { icon:pinIcon(0, "#c08a2e", true), title:p.name+" (숙소)", zIndexOffset:-60 })
-            .addTo(gPins).bindPopup(popHTML(p, dn, 0), { maxWidth:230, autoPanPadding:[14,14] });
+            .addTo(gPins)
+            .bindTooltip("숙소", { permanent:true, direction:"right", offset:[11,0], className:"tip-stay", opacity:1 })
+            .bindPopup(popHTML(p, dn, 0), { maxWidth:230, autoPanPadding:[14,14] });
         } else {
           num++;
           var n = num;
