@@ -212,7 +212,7 @@ section.block{padding:26px 0 6px;scroll-margin-top:74px}
 .mapfail li a{font-size:12.5px;font-weight:700;color:var(--sea)}
 /* 핀 · 팝업 */
 .mp{background:none;border:0}
-.mp-in{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;
+.mp-in{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;
   font:700 13px/1 "Noto Sans KR",sans-serif;border:2.5px solid #fff;box-shadow:0 2px 7px rgba(15,36,54,.4);
   transition:transform .15s}
 .mp:hover .mp-in{transform:scale(1.12)}
@@ -486,7 +486,7 @@ footer .made b{color:var(--mute)}
       <div class="daymap" id="daymap" role="application" aria-label="일차별 여행 동선 지도">
         <p class="maploading" id="maploading">지도를 불러오는 중…</p>
       </div>
-      <p class="mapnote" id="mapnote">지도 OpenStreetMap · 핀을 누르면 장소 설명이 열립니다. 두 손가락으로 확대할 수 있습니다.</p>
+      <p class="mapnote" id="mapnote">지도 OpenStreetMap · 핀을 누르면 장소 설명이 열립니다. 선은 일정 순서를 보여 주는 개략 표시이며, 핀이 겹치면 두 손가락으로 확대해 보세요.</p>
     </div>
 
     <div id="daypanel" class="daypanel" role="tabpanel" aria-live="polite"></div>
@@ -890,10 +890,9 @@ footer .made b{color:var(--mute)}
     3:{ title:"바나산 · 다낭 시내 · 손짜", pts:[
       { name:HOTEL.name, q:"Melia Vinpearl Danang Riverfront", lat:HOTEL.lat, lng:HOTEL.lng, base:true,
         desc:"조식 후 오전 여유 · 산상 날씨를 보고 출발합니다." },
-      { name:"바나산 (선월드)", q:"Sun World Ba Na Hills", lat:15.9959, lng:107.9891,
-        desc:"베트남 최대 규모 테마파크 · 케이블카로 산상으로 올라갑니다." },
-      { name:"골든브릿지", q:"Golden Bridge Ba Na Hills", lat:15.9951, lng:107.9964,
-        desc:"바나산 산상의 손 모양 다리 · 얇은 겉옷을 챙기세요." },
+      { name:"바나산 · 골든브릿지", q:"Sun World Ba Na Hills", lat:15.9959, lng:107.9891,
+        desc:"케이블카로 올라 골든브릿지와 프랑스 마을을 둘러봅니다. 산 위는 서늘합니다.",
+        sub:[ { name:"골든브릿지", lat:15.9951, lng:107.9964, desc:"바나산 산상의 손 모양 다리입니다." } ] },
       { name:"다낭 대성당", q:"Da Nang Cathedral", lat:16.0667, lng:108.2231,
         desc:"분홍빛 외관으로 유명한 1923년 성당입니다." },
       { name:"손짜사원 (린응사)", q:"Linh Ung Pagoda Son Tra Da Nang", lat:16.1003, lng:108.2779,
@@ -942,7 +941,7 @@ footer .made b{color:var(--mute)}
       : String(num);
     return L.divIcon({
       className:"mp" + (isBase ? " mpb" : ""),
-      iconSize:[28,28], iconAnchor:[14,14], popupAnchor:[0,-15],
+      iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-14],
       html:'<span class="mp-in" style="background:'+color+'">'+inner+'</span>'
     });
   }
@@ -960,6 +959,7 @@ footer .made b{color:var(--mute)}
     gRoute.clearLayers(); gPins.clearLayers(); gSub.clearLayers();
     var days = allOn ? [1,2,3,4,5] : [curDay+1];
     var bounds = [];
+    var baseDrawn = false;
 
     days.forEach(function(dn){
       var d = MAPDATA[dn]; if (!d) return;
@@ -969,7 +969,9 @@ footer .made b{color:var(--mute)}
         var ll = [p.lat, p.lng];
         line.push(ll); bounds.push(ll);
         if (p.base){
-          L.marker(ll, { icon:pinIcon(0, color, true), title:p.name, zIndexOffset:-50 })
+          if (allOn && baseDrawn) return;   /* 전체 보기에서는 숙소 핀을 한 번만 */
+          baseDrawn = true;
+          L.marker(ll, { icon:pinIcon(0, color, true), title:p.name+" (숙소)", zIndexOffset:-60 })
             .addTo(gPins).bindPopup(popHTML(p, dn, 0));
         } else {
           num++;
