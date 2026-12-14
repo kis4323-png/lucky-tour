@@ -194,6 +194,39 @@ section.block{padding:26px 0 6px;scroll-margin-top:74px}
 .dayhead .meta{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:8px;font-size:12.5px;color:#c9d8e2}
 .dayhead .meta b{color:#fff;font-weight:700}
 
+/* ---------- 일정 동선 지도 ---------- */
+.mapcard{margin-top:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow-s);overflow:hidden}
+.mapbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 11px;background:#fbf8f1;border-bottom:1px solid var(--line-2)}
+.mapbar .mt{flex:1 1 130px;min-width:0;font-size:12.5px;font-weight:900;color:var(--ink-2);letter-spacing:-.01em}
+.mapbar .mt small{display:block;font-size:11.5px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapbar button{min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:11.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.mapbar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.daymap{position:relative;z-index:0;height:272px;background:#eceee6}
+.daymap.is-ready{cursor:grab}
+.daymap .maploading{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:12px;color:var(--mute-2);z-index:0}
+.mapnote{margin:0;padding:7px 12px 9px;font-size:11px;line-height:1.45;color:var(--mute-2);border-top:1px solid var(--line-2);background:#fffdf8}
+.mapfail{padding:14px 15px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.mapfail .h{font-weight:900;margin-bottom:4px;color:var(--ink)}
+.mapfail p+p{margin-top:4px;color:var(--mute)}
+.mapfail ol{margin-top:8px;display:grid;gap:3px}
+.mapfail li a{font-size:12.5px;font-weight:700;color:var(--sea)}
+/* 핀 · 팝업 */
+.mp{background:none;border:0}
+.mp-in{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;
+  font:700 13px/1 "Noto Sans KR",sans-serif;border:2.5px solid #fff;box-shadow:0 2px 7px rgba(15,36,54,.4);
+  transition:transform .15s}
+.mp:hover .mp-in{transform:scale(1.12)}
+.leaflet-container{font-family:"Noto Sans KR",system-ui,sans-serif;background:#eceee6}
+.leaflet-container a{color:var(--sea)}
+.leaflet-popup-content{margin:10px 13px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.leaflet-popup-content b{display:block;font-family:"Noto Sans KR",sans-serif;font-size:13.5px;font-weight:900;color:var(--ink);margin-bottom:2px}
+.leaflet-popup-content span{display:block}
+.leaflet-popup-content a{display:inline-block;margin-top:6px;font-weight:700;font-size:12px;color:var(--sea)}
+.leaflet-popup-content-wrapper{border-radius:12px;box-shadow:0 6px 20px rgba(15,36,54,.2)}
+.leaflet-tooltip{font-size:11.5px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px rgba(15,36,54,.12);padding:3px 8px}
+.leaflet-control-attribution{font-size:9.5px!important;background:rgba(255,255,255,.82)!important}
+.leaflet-control-zoom a{color:var(--ink)}
+
 .stops{padding:6px 0 8px}
 .stop{display:grid;grid-template-columns:52px 1fr;gap:0 12px;padding:12px 17px 4px;position:relative}
 .stop .t{font-size:12px;font-weight:900;color:var(--gold);padding-top:2px;letter-spacing:.01em;text-align:right;font-variant-numeric:tabular-nums}
@@ -443,6 +476,19 @@ footer .made b{color:var(--mute)}
     <p class="lead">제주 출발 · 부산 경유 · 다낭/호이안/바나산. 일정표의 장소는 눌러서 지도로 바로 확인하실 수 있습니다.</p>
 
     <div class="daytabs" id="daytabs" role="tablist" aria-label="일차 선택"></div>
+
+    <div class="mapcard">
+      <div class="mapbar">
+        <span class="mt" id="maptitle">1일차 동선</span>
+        <button type="button" id="mapall" aria-pressed="false">전체 동선</button>
+        <button type="button" id="mapstay">숙소 중심</button>
+      </div>
+      <div class="daymap" id="daymap" role="application" aria-label="일차별 여행 동선 지도">
+        <p class="maploading" id="maploading">지도를 불러오는 중…</p>
+      </div>
+      <p class="mapnote" id="mapnote">지도 OpenStreetMap · 핀을 누르면 장소 설명이 열립니다. 두 손가락으로 확대할 수 있습니다.</p>
+    </div>
+
     <div id="daypanel" class="daypanel" role="tabpanel" aria-live="polite"></div>
   </section>
 
@@ -797,6 +843,7 @@ footer .made b{color:var(--mute)}
       if (k===i && focus) b.focus();
     });
     renderDay(i);
+    syncMapDay(i);
   }
   tabsEl.addEventListener("click", function(e){
     var b = e.target.closest("button[data-i]");
@@ -812,6 +859,251 @@ footer .made b{color:var(--mute)}
     }
   });
   selectDay(0);
+
+  /* ============ 동선 지도 (Leaflet + OpenStreetMap) ============
+     · Leaflet 은 unpkg → jsdelivr 순서로 시도하고, 둘 다 막히면
+       지도 자리만 장소 링크 목록으로 바꿔 나머지 페이지가 깨지지 않게 한다. */
+  var HOTEL = { name:"멜리아 빈펄 리버프론트", lat:16.0709, lng:108.2296 };
+  var DAYCOLOR = { 1:"#b23c33", 2:"#0d6d68", 3:"#8a6114", 4:"#1d4f8c", 5:"#5b6b78" };
+  var MAPDATA = {
+    1:{ title:"다낭 도착 · 공항에서 호텔로", pts:[
+      { name:"다낭 국제공항", q:"Da Nang International Airport", lat:16.0426, lng:108.1972,
+        desc:"23:50 도착 · 현지 가이드 미팅 후 호텔로 이동합니다." },
+      { name:HOTEL.name, q:"Melia Vinpearl Danang Riverfront", lat:HOTEL.lat, lng:HOTEL.lng, base:true,
+        desc:"5성급 · 3박 · 00:30 체크인 후 휴식" }
+    ]},
+    2:{ title:"다낭 → 호이안 → 다낭", pts:[
+      { name:HOTEL.name, q:"Melia Vinpearl Danang Riverfront", lat:HOTEL.lat, lng:HOTEL.lng, base:true,
+        desc:"조식 후 오전 자유시간 · 전신마사지" },
+      { name:"바구니배(대나무배) 투어", q:"Hoi An Basket Boat Cam Thanh", lat:15.8765, lng:108.3736,
+        desc:"깜타인 야자수 마을 · 중식(반쎄오) 후 이동합니다." },
+      { name:"호이안 구시가지", q:"Hoi An Ancient Town", lat:15.8770, lng:108.3270,
+        desc:"유네스코 세계문화유산 · 저녁에는 씨클로와 소원배로 야경을 봅니다.",
+        sub:[
+          { name:"내원교(일본인 다리)", lat:15.8772, lng:108.3260, desc:"호이안의 상징, 16세기 일본인 상인들이 놓은 다리입니다." },
+          { name:"풍흥의 집", lat:15.8772, lng:108.3258, desc:"18세기 상인의 집 · 2층 난간에서 거리 전망을 봅니다." },
+          { name:"광조회관", lat:15.8773, lng:108.3266, desc:"화교 광둥 출신들의 사당 · 호이안 옛 거리 가운데에 있습니다." }
+        ] },
+      { name:HOTEL.name, q:"Melia Vinpearl Danang Riverfront", lat:HOTEL.lat, lng:HOTEL.lng, base:true,
+        desc:"석식(가정식) 후 다낭으로 돌아옵니다." }
+    ]},
+    3:{ title:"바나산 · 다낭 시내 · 손짜", pts:[
+      { name:HOTEL.name, q:"Melia Vinpearl Danang Riverfront", lat:HOTEL.lat, lng:HOTEL.lng, base:true,
+        desc:"조식 후 오전 여유 · 산상 날씨를 보고 출발합니다." },
+      { name:"바나산 (선월드)", q:"Sun World Ba Na Hills", lat:15.9959, lng:107.9891,
+        desc:"베트남 최대 규모 테마파크 · 케이블카로 산상으로 올라갑니다." },
+      { name:"골든브릿지", q:"Golden Bridge Ba Na Hills", lat:15.9951, lng:107.9964,
+        desc:"바나산 산상의 손 모양 다리 · 얇은 겉옷을 챙기세요." },
+      { name:"다낭 대성당", q:"Da Nang Cathedral", lat:16.0667, lng:108.2231,
+        desc:"분홍빛 외관으로 유명한 1923년 성당입니다." },
+      { name:"손짜사원 (린응사)", q:"Linh Ung Pagoda Son Tra Da Nang", lat:16.1003, lng:108.2779,
+        desc:"손짜반도 관음보살 사원 · 바다 전망을 봅니다." },
+      { name:HOTEL.name, q:"Melia Vinpearl Danang Riverfront", lat:HOTEL.lat, lng:HOTEL.lng, base:true,
+        desc:"석식(무제한 삼겹살) 후 호텔에서 휴식합니다." }
+    ]},
+    4:{ title:"체크아웃 · 다낭 시내 · 야경 · 출국", pts:[
+      { name:HOTEL.name, q:"Melia Vinpearl Danang Riverfront", lat:HOTEL.lat, lng:HOTEL.lng, base:true,
+        desc:"체크아웃 · 짐은 차량에 실어 두고 일정을 이어갑니다." },
+      { name:"한시장", q:"Han Market Da Nang", lat:16.0684, lng:108.2243,
+        desc:"다낭 대표 재래시장 · 커피·건과일·기념품" },
+      { name:"한강 유람선", q:"Han River Danang cruise", lat:16.0666, lng:108.2286,
+        desc:"한강에서 용다리와 다낭 야경을 감상합니다." },
+      { name:"아오자이쇼", q:"Ao Dai Show Da Nang", lat:16.0177, lng:108.2507,
+        desc:"응우한선 문화관 · 베트남 전통 의상 공연(19:45)" },
+      { name:"다낭 국제공항", q:"Da Nang International Airport", lat:16.0426, lng:108.1972,
+        desc:"개별 출국 수속 · 00:45 BX774 출발" }
+    ]},
+    5:{ title:"다낭 출발 → 김해 → 제주", pts:[
+      { name:"다낭 국제공항", q:"Da Nang International Airport", lat:16.0426, lng:108.1972,
+        desc:"00:45 BX774 출발 · 김해 07:25 도착 후 국내선으로 환승합니다." }
+    ]}
+  };
+
+  var mapEl = document.getElementById("daymap");
+  var mapTitle = document.getElementById("maptitle");
+  var mapNote = document.getElementById("mapnote");
+  var mapAllBtn = document.getElementById("mapall");
+  var mapStayBtn = document.getElementById("mapstay");
+  var mapLoadEl = document.getElementById("maploading");
+  var lmap = null, gRoute = null, gPins = null, gSub = null;
+  var mapReady = false, mapFailed = false, allOn = false, curDay = 0;
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  function escHTML(s){
+    return String(s).replace(/[&<>\"]/g, function(c){
+      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c];
+    });
+  }
+  function mapHref(p){ return MAPQ(p.q || p.name); }
+
+  function pinIcon(num, color, isBase){
+    var inner = isBase
+      ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V9.5L12 4l9 5.5V20"/><path d="M9.5 20v-5.5h5V20"/></svg>'
+      : String(num);
+    return L.divIcon({
+      className:"mp" + (isBase ? " mpb" : ""),
+      iconSize:[28,28], iconAnchor:[14,14], popupAnchor:[0,-15],
+      html:'<span class="mp-in" style="background:'+color+'">'+inner+'</span>'
+    });
+  }
+
+  function popHTML(p, dayNo, num){
+    var head = num ? num + ". " + p.name : p.name + " (숙소)";
+    return '<b>'+escHTML(head)+'</b>' +
+      (p.desc ? '<span>'+escHTML(p.desc)+'</span>' : '') +
+      (p.sub ? '<span>확대하면 '+p.sub.map(function(s){ return escHTML(s.name); }).join(" · ")+' 핀도 볼 수 있습니다.</span>' : '') +
+      '<a href="'+mapHref(p)+'" target="_blank" rel="noopener">구글 지도에서 보기 ↗</a>';
+  }
+
+  function renderMap(){
+    if (!mapReady || !lmap) return;
+    gRoute.clearLayers(); gPins.clearLayers(); gSub.clearLayers();
+    var days = allOn ? [1,2,3,4,5] : [curDay+1];
+    var bounds = [];
+
+    days.forEach(function(dn){
+      var d = MAPDATA[dn]; if (!d) return;
+      var color = DAYCOLOR[dn] || "#0f2436";
+      var line = [], num = 0;
+      d.pts.forEach(function(p){
+        var ll = [p.lat, p.lng];
+        line.push(ll); bounds.push(ll);
+        if (p.base){
+          L.marker(ll, { icon:pinIcon(0, color, true), title:p.name, zIndexOffset:-50 })
+            .addTo(gPins).bindPopup(popHTML(p, dn, 0));
+        } else {
+          num++;
+          var n = num;
+          L.marker(ll, { icon:pinIcon(n, color, false), title:dn+"일차 · "+p.name })
+            .addTo(gPins).bindPopup(popHTML(p, dn, n));
+          (p.sub || []).forEach(function(s){
+            L.circleMarker([s.lat, s.lng], { radius:4.5, color:"#fff", weight:1.6, fillColor:color, fillOpacity:1 })
+              .addTo(gSub)
+              .bindTooltip(s.name, { direction:"top", offset:[0,-5], opacity:1 })
+              .bindPopup('<b>'+escHTML(s.name)+'</b>'+(s.desc?'<span>'+escHTML(s.desc)+'</span>':'')+
+                        '<a href="'+MAPQ(s.name)+'" target="_blank" rel="noopener">구글 지도에서 보기 ↗</a>');
+          });
+        }
+      });
+      if (line.length > 1){
+        L.polyline(line, { color:"#ffffff", weight:8, opacity:.85, lineJoin:"round", lineCap:"round" }).addTo(gRoute);
+        L.polyline(line, { color:color, weight:4, opacity:.95, lineJoin:"round", lineCap:"round",
+                           dashArray: allOn ? null : "9 7" }).addTo(gRoute);
+      }
+    });
+
+    if (!bounds.length) return;
+    if (bounds.length === 1){
+      lmap.setView(bounds[0], 14, { animate:false });
+    } else {
+      lmap.fitBounds(L.latLngBounds(bounds).pad(allOn ? 0.12 : 0.16), { maxZoom: allOn ? 14 : 15, animate: !reduceMotion });
+    }
+
+    var d2 = MAPDATA[curDay+1];
+    if (allOn){
+      mapTitle.innerHTML = '전체 5일 동선<small>다낭 · 호이안 · 바나산 · 일차별 색으로 구분</small>';
+    } else if (d2){
+      var cnt = d2.pts.filter(function(p){ return !p.base; }).length;
+      mapTitle.innerHTML = (curDay+1)+'일차 동선<small>'+escHTML(d2.title)+' · '+cnt+'곳</small>';
+    }
+  }
+
+  function renderMapFallback(){
+    mapFailed = true;
+    var d = MAPDATA[curDay+1] || MAPDATA[1];
+    mapEl.innerHTML = '<div class="mapfail"><p class="h">지도를 불러오지 못했습니다</p>' +
+      '<p>인터넷이나 방화벽 때문에 OpenStreetMap 지도를 표시할 수 없습니다. 일정표와 다른 기능은 그대로 사용하실 수 있습니다.</p>' +
+      '<ol>'+ d.pts.filter(function(p){ return !p.base; }).map(function(p,i){
+        return '<li><a href="'+mapHref(p)+'" target="_blank" rel="noopener">'+(i+1)+'. '+escHTML(p.name)+'</a></li>';
+      }).join("") +'</ol></div>';
+    mapNote.textContent = "지도를 불러오지 못해 같은 장소를 구글 지도 링크 목록으로 대신 보여 드립니다.";
+    mapTitle.innerHTML = (curDay+1)+'일차 동선<small>'+escHTML(d.title)+'</small>';
+  }
+
+  function syncMapDay(i){
+    curDay = i;
+    if (allOn){
+      allOn = false;
+      if (mapAllBtn) mapAllBtn.setAttribute("aria-pressed", "false");
+    }
+    if (mapReady) renderMap();
+    else if (mapFailed) renderMapFallback();
+  }
+
+  function startMap(){
+    if (mapReady || mapFailed || !window.L) return;
+    try {
+      if (mapLoadEl && mapLoadEl.parentNode) mapLoadEl.parentNode.removeChild(mapLoadEl);
+      lmap = L.map(mapEl, {
+        center:[16.055, 108.24], zoom:12, zoomControl:true,
+        scrollWheelZoom:false, worldCopyJump:true, attributionControl:true
+      });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom:19,
+        attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자'
+      }).addTo(lmap);
+      gRoute = L.layerGroup().addTo(lmap);
+      gSub = L.layerGroup().addTo(lmap);
+      gPins = L.layerGroup().addTo(lmap);
+      mapReady = true;
+      mapEl.classList.add("is-ready");
+      renderMap();
+      window.setTimeout(function(){ if (lmap) lmap.invalidateSize(); }, 250);
+    } catch(err){
+      lmap = null;
+      renderMapFallback();
+    }
+  }
+
+  var LEAF = [
+    { js:"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", css:"https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" },
+    { js:"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js", css:"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" }
+  ];
+  function addLeafCSS(i){
+    if (i >= LEAF.length) return;
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = LEAF[i].css;
+    link.onerror = function(){ addLeafCSS(i+1); };
+    document.head.appendChild(link);
+  }
+  function bootLeaflet(i){
+    if (mapReady || mapFailed) return;
+    if (i >= LEAF.length){ renderMapFallback(); return; }
+    var s = document.createElement("script");
+    s.src = LEAF[i].js;
+    s.async = true;
+    s.onload = function(){
+      addLeafCSS(i);
+      window.setTimeout(function(){ if (window.L) startMap(); else bootLeaflet(i+1); }, 0);
+    };
+    s.onerror = function(){ bootLeaflet(i+1); };
+    document.head.appendChild(s);
+  }
+  mapAllBtn.addEventListener("click", function(){
+    if (!mapReady) return;
+    allOn = !allOn;
+    mapAllBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
+    renderMap();
+  });
+  mapStayBtn.addEventListener("click", function(){
+    if (!mapReady || !lmap) return;
+    if (allOn){
+      allOn = false;
+      mapAllBtn.setAttribute("aria-pressed", "false");
+      renderMap();
+    }
+    lmap.setView([HOTEL.lat, HOTEL.lng], 14, { animate: !reduceMotion });
+  });
+  var mapResizeTimer = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(mapResizeTimer);
+    mapResizeTimer = setTimeout(function(){ if (lmap) lmap.invalidateSize(); }, 200);
+  });
+  window.setTimeout(function(){
+    if (!mapReady && !mapFailed) renderMapFallback();
+  }, 15000);
+  bootLeaflet(0);
 
   /* ============ 준비물 체크리스트 ============ */
   var CHECK_KEY = "lucky-tour.danang-2027.check.v1";
