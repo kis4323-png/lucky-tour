@@ -404,6 +404,11 @@ footer .made b{color:var(--mute)}
   body{background:#fff}
   .stop{break-inside:avoid}
 }
+.guide-frame{border-radius:18px;overflow:hidden;border:1px solid rgba(0,0,0,.08);box-shadow:0 6px 24px rgba(15,30,50,.08);background:#fff}
+.guide-frame iframe{display:block;width:100%;height:78vh;min-height:560px;border:0}
+.guide-open{text-align:right;margin-top:8px;font-size:13px}
+.guide-open a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media print{.guide-frame,.guide-open{display:none}}
 </style>
 </head>
 <body>
@@ -464,6 +469,7 @@ footer .made b{color:var(--mute)}
     <a href="#product" data-nav="product">상품 정보</a>
     <a href="#checklist" data-nav="checklist">준비물</a>
     <a href="#money" data-nav="money">환율·커넥터</a>
+    <a href="#guide" data-nav="guide">현지 가이드</a>
     <a href="#contact" data-nav="contact">예약 문의</a>
   </div>
 </nav>
@@ -642,6 +648,19 @@ footer .made b{color:var(--mute)}
     <p class="connector-note">위 3개 카드는 제휴 링크 자리입니다. 지금은 누르면 안내 문구만 나오고, 파트너스 코드가 들어가면 실제 예약·구매 페이지로 연결됩니다.</p>
 
     <p class="disclosure">※ 제휴 링크 연결 시: 이 포스팅/페이지는 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  </section>
+
+  <!-- ===== local guide (embedded guide app) ===== -->
+  <section class="block" id="guide">
+    <div class="sec-head">
+      <span class="kicker">Local guide</span>
+      <h2>다낭 현지 가이드</h2>
+    </div>
+    <p class="lead">현지에서 바로 쓰는 필수 앱, 택시 기사에게 보여 줄 주소 카드, 베트남어 회화, 맛집·카페를 모았습니다.</p>
+    <div class="guide-frame">
+      <iframe src="https://kis4323-png.github.io/china-travel/vietnam/?city=danang&an=%E3%88%9C%EC%A0%9C%EC%A3%BC%ED%96%89%EC%9A%B4%EC%97%AC%ED%96%89%EC%82%AC&at=064-746-0045&embed=1" title="다낭 현지 가이드" loading="lazy"></iframe>
+    </div>
+    <p class="guide-open"><a href="https://kis4323-png.github.io/china-travel/vietnam/?city=danang&an=%E3%88%9C%EC%A0%9C%EC%A3%BC%ED%96%89%EC%9A%B4%EC%97%AC%ED%96%89%EC%82%AC&at=064-746-0045" target="_blank" rel="noopener">전체 화면으로 열기 ↗</a></p>
   </section>
 
   <!-- ===== contact ===== -->
